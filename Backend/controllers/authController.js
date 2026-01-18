@@ -57,9 +57,15 @@ export const register = async (req, res) => {
 
     // give the token to the user
 
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: false, // true when HTTPS
+      sameSite: "strict",
+      maxAge: 60 * 60 * 1000, // 1 hour
+    });
+
     res.status(201).json({
-      message: "User registered Successfully",
-      token,
+      message: "User registered successfully",
     });
   } catch (error) {
     console.error(error);
@@ -113,12 +119,42 @@ export const login = async (req, res) => {
       { expiresIn: "1h" },
     );
 
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "strict",
+      maxAge: 60 * 60 * 1000,
+    });
+
     res.status(200).json({
       message: "User logged in successfully",
-      token,
     });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const fetchProfile = async (req, res) => {
+  // profile le raha hai user matalb ke login hoo chuka hai so we can take the id from req.user._id se
+
+  try {
+    const userId = req.user.id;
+
+    if (!userId) {
+      return res.status(400).json({ message: "Id not present" });
+    }
+
+    // find karo iss user ko , iss id ke help se dfb mai
+
+    const isUserExists = await User.findById(userId).select("-password");
+
+    if (!isUserExists) {
+      res.status(400).json({ message: "User not found" });
+    }
+
+    res.status(200).json(isUserExists);
+  } catch (error) {
+    res.status(500).json({ message: "Server Error" });
   }
 };

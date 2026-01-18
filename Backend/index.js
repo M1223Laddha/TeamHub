@@ -2,16 +2,18 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 import { dbConnection } from "./config/dbConnect.js";
+import router from "./routes/authRoutes.js";
 
 dotenv.config();
 
 const app = express();
 
+app.use(express.json());
+app.use(cookieParser());
+
 dbConnection();
 
-app.get("/", (req, res) => {
-  res.send("API is running");
-});
+app.use("/api/auth", router);
 
 const PORT = process.env.PORT || 3000;
 
