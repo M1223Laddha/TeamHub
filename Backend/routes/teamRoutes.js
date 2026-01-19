@@ -9,6 +9,10 @@ import {
   addMember,
   leaveTeam,
 } from "../controllers/teamController.js";
+import { teamAdminMiddleware } from "../middlewares/teamAdminMiddleware.js";
+import { updateTeamInfo } from "../controllers/teamController.js";
+import { deleteTeamInfo } from "../controllers/teamController.js";
+import { removeMemberFromTeam } from "../controllers/teamController.js";
 
 const teamRouter = express.Router();
 
@@ -31,5 +35,26 @@ teamRouter.post(
 
 // Leave team
 teamRouter.post("/:teamId/leave", authMiddlware, leaveTeam);
+
+teamRouter.put(
+  "/teams/:teamId",
+  authMiddlware,
+  teamAdminMiddleware,
+  updateTeamInfo,
+);
+
+teamRouter.delete(
+  "/teams/:teamId",
+  authMiddlware,
+  teamAdminMiddleware,
+  deleteTeamInfo,
+);
+
+teamRouter.delete(
+  "/teams/:teamId/members/:userId",
+  authMiddlware,
+  teamAdminMiddleware,
+  removeMemberFromTeam,
+);
 
 export default teamRouter;

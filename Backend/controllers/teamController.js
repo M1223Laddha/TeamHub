@@ -155,30 +155,75 @@ export const getTeamById = async (req, res) => {
   }
 };
 
+// export const addMember = async (req, res) => {
+//   try {
+//     const { teamId } = req.params;
+//     const { userId } = req.body;
+//     const currentUserId = req.user.id;  // logged-in user
+
+//     // find the team in which the user wants to get added
+//     const team = await Team.findById(teamId);
+
+//     if (!team) {
+//       return res.status(404).json({ message: "Team not found" });
+//     }
+
+//     // jo bhi logged-in user hai usko find karo uss team mai hai ke nhi
+//     const currentUser = team.members.find(
+//       (m) => m.user.toString() === currentUserId,
+//     );
+
+//     // agar current user admin hai uss team/group ka then only he can add members to the team
+//     if (!currentUser || currentUser.role !== "admin") {
+//       return res.status(403).json({ message: "Only admins can add members" });
+//     }
+
+//     // check if the user already exists in the team
+//     const alreadyMember = team.members.some(
+//       (m) => m.user.toString() === userId,
+//     );
+
+//     if (alreadyMember) {
+//       return res.status(400).json({ message: "User already in team" });
+//     }
+
+//     team.members.push({ user: userId, role: "member" });
+//     await team.save();
+
+//     res.status(200).json({
+//       success: true,
+//       message: "Member added successfully",
+//     });
+//   } catch (error) {
+//     res.status(500).json({ message: "Server error" });
+//   }
+// };
+
 export const addMember = async (req, res) => {
   try {
     const { teamId } = req.params;
     const { userId } = req.body;
     const currentUserId = req.user.id;
 
-    // find the team in which the user wants to get added
-    const team = await Team.findById(teamId);
+    if (!userId) {
+      return res.status(400).json({ message: "User id is required" });
+    }
 
+    const team = await Team.findById(teamId);
     if (!team) {
       return res.status(404).json({ message: "Team not found" });
     }
 
-    // jo bhi logged-in user hai usko find karo uss team mai hai ke nhi
+    // requester must be admin
     const currentUser = team.members.find(
       (m) => m.user.toString() === currentUserId,
     );
 
-    // agar current user admin hai uss team/group ka then only he can add members to the team
     if (!currentUser || currentUser.role !== "admin") {
       return res.status(403).json({ message: "Only admins can add members" });
     }
 
-    // check if the user already exists in the team
+    // prevent duplicate
     const alreadyMember = team.members.some(
       (m) => m.user.toString() === userId,
     );
@@ -190,11 +235,12 @@ export const addMember = async (req, res) => {
     team.members.push({ user: userId, role: "member" });
     await team.save();
 
-    res.status(200).json({
+    res.status(201).json({
       success: true,
       message: "Member added successfully",
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -209,7 +255,7 @@ export const leaveTeam = async (req, res) => {
       return res.status(400).json({ message: "User id is missing" });
     }
 
-    const teamId = req.params;
+    const teamId = req.params.id;
 
     // check karo ye team exists karti hai ya nhi
 
@@ -248,6 +294,7 @@ export const leaveTeam = async (req, res) => {
 
     // User is part of team
 
+    // team hai toh usme multiple users rahhenge , so jiss user ke id apne userId ke sath match karegi uska matalb ke woh apna user hai jisko team leave karni hai
     const memberIndex = team.members.findIndex(
       (member) => member.user.toString() === userId,
     );
@@ -260,7 +307,9 @@ export const leaveTeam = async (req, res) => {
     }
 
     // check if the user is admin or not
-
+    // members khud mai ek array hai , and apan ne uss userid ka index nikal liya hai
+    // members is like a array of multiple objects where each index has one object and one object has userId and its role [{},{},{},{} ... {}]
+    // lets say apna user 3rd idx mai hai so apan ne team.members[3] => isse apne ko {} ek object mila usme see apan role ke property ko change karrahe hai
     const isAdmin = team.members[memberIndex].role === "admin";
 
     if (isAdmin) {
@@ -287,5 +336,167 @@ export const leaveTeam = async (req, res) => {
       success: false,
       message: "Server error",
     });
+  }
+};
+
+export const updateTeamInfo = async (req, res) => {
+  try {
+    // teamAdminMiddleware already verified admin
+
+    const { teamName, description } = req.body;
+    const { teamId } = req.params;
+
+    if (!teamName || !description) {
+      return res.status(400).json({ message: "Fields are missing" });
+    }
+
+    const updatedTeam = await Team.findByIdAndUpdate(
+      teamId,
+      {
+        name: teamName,
+        description,
+      },
+      { new: true }, // updated doc return karega
+    );
+
+    if (!updatedTeam) {
+      return res.status(404).json({ message: "Team not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      team: updatedTeam,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const deleteTeamInfo = async (req, res) => {
+  try {
+    const { teamId } = req.params;
+
+    if (!teamId) {
+      return res.status(400).json({ message: "Team id is missing" });
+    }
+
+    const deletedTeam = await Team.findByIdAndDelete(teamId);
+
+    if (!deletedTeam) {
+      return res.status(404).json({ message: "Team not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Team deleted successfully",
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// export const removeMemberFromTeam = async (req, res) => {
+//   try {
+//     // apne ko ek user ko reomve karna hai ek team mai se , so apne ko teamId and userId lagegi
+//     const { teamId, userId } = req.params;
+
+//     const team = await Team.findById(teamId);
+
+//     if (!team) {
+//       return res.status(400).json({ message: "Team not found" });
+//     }
+
+//     // see if the userId is same as createdBy that means the admin is been removed from the group
+
+//     if (team.createdBy.toString() === userId) {
+//       return res.status(400).json({
+//         message: "Admin cannot be removed from the team",
+//       });
+//     }
+
+//     // now search for the user in that team if i he exists or not
+
+//     const isMember = team.members.some(
+//       (member) => member.user.toString() === userId,
+//     );
+
+//     if (!isMember) {
+//       return res
+//         .status(400)
+//         .json({ message: "User is not a member of this team" });
+//     }
+
+//     // if user exists then remove it
+
+//     team.members = team.members.filter(
+//       (member) => member.user.toString() !== userId,
+//     );
+
+//     await team.save();
+
+//     res.status(200).json({
+//       success: true,
+//       message: "Member removed successfully",
+//     });
+//   } catch (error) {
+//     console.log(error);
+//     res.status(500).json({ message: "Server error" });
+//   }
+// };
+
+export const removeMemberFromTeam = async (req, res) => {
+  try {
+    const { teamId, userId } = req.params;
+    const loggedInUserId = req.user.id;
+
+    const team = await Team.findById(teamId);
+
+    if (!team) {
+      return res.status(404).json({ message: "Team not found" });
+    }
+
+    // 🔐 Check: requester must be admin
+    const requester = team.members.find(
+      (member) => member.user.toString() === loggedInUserId,
+    );
+
+    if (!requester || requester.role !== "admin") {
+      return res.status(403).json({ message: "Only admin can remove members" });
+    }
+
+    // 🚫 Prevent removing admin
+    if (team.createdBy.toString() === userId) {
+      return res
+        .status(400)
+        .json({ message: "Admin cannot be removed from the team" });
+    }
+
+    // 👤 Check if user is member
+    const isMember = team.members.some(
+      (member) => member.user.toString() === userId,
+    );
+
+    if (!isMember) {
+      return res
+        .status(400)
+        .json({ message: "User is not a member of this team" });
+    }
+
+    // ❌ Remove member
+    team.members = team.members.filter(
+      (member) => member.user.toString() !== userId,
+    );
+
+    await team.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Member removed successfully",
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
   }
 };
