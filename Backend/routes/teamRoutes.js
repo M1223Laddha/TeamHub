@@ -1,0 +1,35 @@
+import express from "express";
+import { authMiddlware } from "../middlewares/authMiddleware.js";
+import { adminMiddleware } from "../middlewares/adminMiddleware.js";
+
+import {
+  createTeam,
+  getMyTeams,
+  getTeamById,
+  addMember,
+  leaveTeam,
+} from "../controllers/teamController.js";
+
+const teamRouter = express.Router();
+
+// Create team (admin)
+teamRouter.post("/create-Team", authMiddlware, createTeam);
+
+// Get logged-in user's teams
+teamRouter.get("/my", authMiddlware, getMyTeams);
+
+// Get team by id
+teamRouter.get("/:teamId", authMiddlware, getTeamById);
+
+// Add member (admin)
+teamRouter.post(
+  "/:teamId/add-member",
+  authMiddlware,
+  adminMiddleware,
+  addMember,
+);
+
+// Leave team
+teamRouter.post("/:teamId/leave", authMiddlware, leaveTeam);
+
+export default teamRouter;

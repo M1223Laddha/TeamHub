@@ -3,6 +3,7 @@ import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 import { dbConnection } from "./config/dbConnect.js";
 import router from "./routes/authRoutes.js";
+import teamRouter from "./routes/teamRoutes.js";
 
 dotenv.config();
 
@@ -14,6 +15,7 @@ app.use(cookieParser());
 dbConnection();
 
 app.use("/api/auth", router);
+app.use("/api/teams/", teamRouter);
 
 const PORT = process.env.PORT || 3000;
 
