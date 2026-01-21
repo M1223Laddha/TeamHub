@@ -88,7 +88,7 @@ export const getTeamById = async (req, res) => {
   try {
     // apan ne teamModel define karte time toh id define nhi kiya tha then how => ongodb khud se ek id deta hai har document mai
 
-    const teamId = req.params.id;
+    const { teamId } = req.params;
 
     if (!teamId) {
       res.status(400).json({ message: "Team Id is missing" });
@@ -255,7 +255,7 @@ export const leaveTeam = async (req, res) => {
       return res.status(400).json({ message: "User id is missing" });
     }
 
-    const teamId = req.params.id;
+    const teamId = req.params.teamId;
 
     // check karo ye team exists karti hai ya nhi
 
@@ -498,5 +498,72 @@ export const removeMemberFromTeam = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const makeAdmin = async (req, res) => {
+  try {
+    // to make another admin the current user should be admin so firsly we have to teamAdminMiddleware to this route then this controller function
+    // we will require teamId and userId to change the admin or make another admin within the same team
+
+    const { teamId, userId } = req.params;
+
+    // find the team
+    const team = await Team.findById(teamId);
+
+    if (!team) {
+      return res.status(400).json({ message: "Team not found" });
+    }
+
+    // check if the user is present in this team or not
+
+    // team creator ka role change nhi hoga
+
+    if (team.createdBy.toString() === userId) {
+      return res
+        .status(400)
+        .json({ message: "Cannot change role of team creator" });
+    }
+
+    const isExitsInTeam = team.members.find(
+      (m) => m.user.toString() === userId,
+    );
+
+    if (!member) {
+      return res
+        .status(400)
+        .json({ message: "User is not a member in this team" });
+    }
+
+    if (member.role == "admin") {
+      return res.status(400).json({ message: "User is already admin" });
+    }
+
+    // update the role to admin
+
+    member.role = "admin";
+    await team.save();
+
+    res.status(200).json({
+      success: true,
+      message: "User promoted to admin successfully",
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const getAllTeams = async (req, res) => {
+  try {
+    const teams = await Team.find().populate("createdBy", "firstName email");
+    res.status(200).json({
+      success: true,
+      total: teams.length,
+      teams,
+    });
+  } catch (error) {
+    console.error("Fetch all teams error:", error);
+    res.status(500).json({ success: false, message: "Server error" });
   }
 };

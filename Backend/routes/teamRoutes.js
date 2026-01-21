@@ -8,6 +8,7 @@ import {
   getTeamById,
   addMember,
   leaveTeam,
+  getAllTeams,
 } from "../controllers/teamController.js";
 import { teamAdminMiddleware } from "../middlewares/teamAdminMiddleware.js";
 import { updateTeamInfo } from "../controllers/teamController.js";
@@ -19,7 +20,7 @@ const teamRouter = express.Router();
 // Create team (admin)
 teamRouter.post("/create-Team", authMiddlware, createTeam);
 
-// Get logged-in user's teams
+// Get logged-in user's teams ,
 teamRouter.get("/my", authMiddlware, getMyTeams);
 
 // Get team by id
@@ -29,7 +30,7 @@ teamRouter.get("/:teamId", authMiddlware, getTeamById);
 teamRouter.post(
   "/:teamId/add-member",
   authMiddlware,
-  adminMiddleware,
+  teamAdminMiddleware,
   addMember,
 );
 
@@ -50,11 +51,22 @@ teamRouter.delete(
   deleteTeamInfo,
 );
 
+// teamRouter.delete(
+//   "/teams/:teamId/members/:userId",
+//   authMiddlware,
+//   teamAdminMiddleware,
+//   removeMemberFromTeam,
+// );
+
+// remove a memeber from a team
 teamRouter.delete(
-  "/teams/:teamId/members/:userId",
+  "/:teamId/members/:userId",
   authMiddlware,
   teamAdminMiddleware,
   removeMemberFromTeam,
 );
+
+// get all the teams exits in our db this can only be done by the gloabl application admin
+teamRouter.get("/getAllTeams", authMiddlware, adminMiddleware, getAllTeams);
 
 export default teamRouter;
